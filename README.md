@@ -145,7 +145,7 @@ n8n must be reachable over HTTPS for Telegram webhooks (for local development, a
 ## Author
 
 **Philopater Ayman Fawzy** · Computer Science & AI student, Pharos University in Alexandria
-_LinkedIn: https://www.linkedin.com/in/philopater-ayman-ai/_ · _GitHub: https://github.com/Philopater123_
+[LinkedIn](https://www.linkedin.com/in/philopater-ayman-ai/) · [GitHub](https://github.com/Philopater123)
 
 ---
 
