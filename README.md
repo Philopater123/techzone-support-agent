@@ -5,6 +5,20 @@ An AI customer-support agent for a (fictional) electronics store in Alexandria, 
 Built with **n8n**, **Supabase (Postgres + pgvector)**, **Groq** and **Ollama**.
 
 > 🎥 **Demo video:** _add link_  ·  💼 **LinkedIn post:** _add link_
+>
+> ## Screenshots
+
+| Customer chat | Staff handoff |
+|---|---|
+| <img src="docs/screenshots/telegram-chat.png" width="380"> | <img src="docs/screenshots/staff-handoff.png" width="380"> |
+
+| Daily AI report | IDOR test (another customer's order → 0 rows) |
+|---|---|
+| <img src="docs/screenshots/daily-report.png" width="380"> | <img src="docs/screenshots/idor-test.png" width="380"> |
+
+**Main workflow**
+
+<img src="docs/screenshots/workflow-overview.png" width="800">
 
 ---
 
