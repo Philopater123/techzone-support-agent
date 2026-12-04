@@ -1,0 +1,57 @@
+{
+  "name": "TechZone - Error Handler",
+  "nodes": [
+    {
+      "parameters": {},
+      "type": "n8n-nodes-base.errorTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        0
+      ],
+      "id": "33e08290-7f04-471b-afaf-feb1ca2783b9",
+      "name": "Error Trigger"
+    },
+    {
+      "parameters": {
+        "chatId": "YOUR_STAFF_GROUP_CHAT_ID",
+        "text": "=🚨 عطل في السيستم  ⚙️ Workflow: {{ $json.workflow.name }} 📍 Node: {{ $json.execution.lastNodeExecuted }} ❌ {{ $json.execution.error.message }} 🕐 {{ $now.setZone('Africa/Cairo').toFormat('yyyy-MM-dd HH:mm') }}",
+        "additionalFields": {
+          "appendAttribution": false
+        }
+      },
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        224,
+        0
+      ],
+      "id": "66a49195-bd1e-4921-ad16-66945ed1fbdc",
+      "name": "Alert Staff - Workflow Error",
+      "webhookId": "0d8e0ecb-e8e5-44d4-a089-b2b0860f9798",
+      "credentials": {
+        "telegramApi": {
+          "name": "Telegram account"
+        }
+      }
+    }
+  ],
+  "connections": {
+    "Error Trigger": {
+      "main": [
+        [
+          {
+            "node": "Alert Staff - Workflow Error",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  }
+}

@@ -1,0 +1,192 @@
+{
+  "name": "TechZone - Daily Report",
+  "nodes": [
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "triggerAtHour": 9
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.4,
+      "position": [
+        0,
+        0
+      ],
+      "id": "b01c3307-82a0-460e-80cf-f744adc4fc60",
+      "name": "Every Day 9 AM"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "dfc39983-de9c-4758-b41e-5f2e35b6694a",
+              "name": "report_date",
+              "value": "={{ $now.setZone('Africa/Cairo').minus({ days: 1 }).toISODate() }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        224,
+        0
+      ],
+      "id": "176991fe-b0a9-4c4c-8330-645a490c30b3",
+      "name": "Report Config"
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "with logs as (\n  select * from techzone_message_logs\n  where (created_at at time zone 'Africa/Cairo')::date = $1::date\n),\ntools as (\n  select tool, count(*) as uses\n  from logs, jsonb_array_elements_text(logs.tools_used) as tool\n  group by tool\n  order by uses desc\n)\nselect\n  $1::date as report_date,\n  count(*) as total_messages,\n  count(*) filter (where outcome = 'bot_answered')        as bot_answered,\n  count(*) filter (where outcome = 'handoff_requested')   as handoffs,\n  count(*) filter (where outcome = 'forwarded_to_staff')  as forwarded_to_staff,\n  count(*) filter (where outcome = 'error')               as errors,\n  round(100.0 * count(*) filter (where outcome = 'bot_answered')\n        / nullif(count(*) filter (where outcome <> 'forwarded_to_staff'), 0), 1)\n                                                          as automation_rate_pct,\n  round(avg(response_ms) filter (where outcome in ('bot_answered','handoff_requested')))\n                                                          as avg_response_ms,\n  (select coalesce(json_agg(json_build_object('tool', tool, 'uses', uses)), '[]'::json)\n     from tools)                                          as tools,\n  (select count(*) from techzone_handoffs where status = 'open') as open_handoffs\nfrom logs;",
+        "options": {
+          "queryReplacement": "={{ $json.report_date }}"
+        }
+      },
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.7,
+      "position": [
+        448,
+        0
+      ],
+      "id": "d3e6c23c-fb09-433a-8eb5-f45c020b1195",
+      "name": "Get Daily KPIs",
+      "credentials": {
+        "postgres": {
+          "name": "Postgres account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=انت محلل بيانات لمحل إلكترونيات اسمه TechZone. دي أرقام خدمة العملاء على تليجرام ليوم {{ $json.report_date }}:\n\n{{ JSON.stringify($json) }}\n\nمعنى الأرقام:\n- automation_rate_pct: نسبة الأسئلة اللي البوت حلها لوحده\n- handoffs: عدد العملا اللي طلبوا يكلموا موظف\n- forwarded_to_staff: عدد الرسايل اللي اتبعتت للموظف بعد ما العميل اتحوّل (ده غير handoffs)\n- tools: العملا سألوا عن إيه (search_products = أسعار ومنتجات، get_order_status = أوردرات، knowledge_base = سياسات المحل، request_human_agent = طلب موظف)\n\nاكتب 2 لـ 3 ملاحظات قصيرة بالعامية المصرية: حاجة كويسة، وحاجة محتاجة انتباه، واقتراح عملي واحد.\n\nقواعد:\n- ماتخترعش أي رقم مش موجود فوق، وماتناقضش الأرقام.\n- الأسعار والأوردرات متخزنة في database منفصلة، مش في قاعدة المعرفة، فماتقترحش تحطهم فيها.\n- لو total_messages = 0 قول \"مافيش رسايل امبارح\" بس.\n- نص عادي من غير نجوم أو markdown.",
+        "batching": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.chainLlm",
+      "typeVersion": 1.9,
+      "position": [
+        672,
+        0
+      ],
+      "id": "8c8ad769-a261-4b19-af12-030a47e41340",
+      "name": "AI Insights"
+    },
+    {
+      "parameters": {
+        "model": "openai/gpt-oss-120b",
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatGroq",
+      "typeVersion": 1,
+      "position": [
+        608,
+        208
+      ],
+      "id": "ca47efeb-0ab2-4673-b9b1-0e63d171a6e4",
+      "name": "Groq Chat Model",
+      "credentials": {
+        "groqApi": {
+          "name": "Groq account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "chatId": "YOUR_STAFF_GROUP_CHAT_ID",
+        "text": "=📊 تقرير TechZone اليومي\n📅 {{ $('Get Daily KPIs').first().json.report_date }}\n\n💬 إجمالي الرسايل: {{ $('Get Daily KPIs').first().json.total_messages }}\n🤖 البوت رد لوحده: {{ $('Get Daily KPIs').first().json.bot_answered }}\n🙋 طلبات تحويل لموظف: {{ $('Get Daily KPIs').first().json.handoffs }}\n📨 رسايل اتحولت للموظفين: {{ $('Get Daily KPIs').first().json.forwarded_to_staff }}\n❌ أخطاء: {{ $('Get Daily KPIs').first().json.errors }}\n\n⚡ نسبة الأتمتة: {{ $('Get Daily KPIs').first().json.automation_rate_pct != null ? $('Get Daily KPIs').first().json.automation_rate_pct + '%' : '-' }}\n⏱️ متوسط وقت الرد: {{ $('Get Daily KPIs').first().json.avg_response_ms ? ($('Get Daily KPIs').first().json.avg_response_ms / 1000).toFixed(1) + ' ثانية' : '-' }}\n🔧 العملا سألوا عن: {{ $('Get Daily KPIs').first().json.tools.map(t => ({ 'knowledge_base': 'سياسات المحل', 'knowledge base': 'سياسات المحل', 'search_products': 'منتجات وأسعار', 'get_order_status': 'متابعة أوردرات', 'request_human_agent': 'طلب موظف' }[t.tool] || t.tool) + ' (' + t.uses + ')').join('، ') || 'مافيش' }}\n🟢 تحويلات مفتوحة دلوقتي: {{ $('Get Daily KPIs').first().json.open_handoffs }}\n\n🧠 ملاحظات:\n{{ $json.text }}",
+        "additionalFields": {
+          "appendAttribution": false
+        }
+      },
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        1040,
+        0
+      ],
+      "id": "714cf98e-cd29-4585-a0fa-ad409a32f2f2",
+      "name": "Send Report to Group",
+      "webhookId": "449ff895-bd63-4a54-9e82-ecbb98d91bc1",
+      "credentials": {
+        "telegramApi": {
+          "name": "Telegram account"
+        }
+      }
+    }
+  ],
+  "connections": {
+    "Every Day 9 AM": {
+      "main": [
+        [
+          {
+            "node": "Report Config",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Report Config": {
+      "main": [
+        [
+          {
+            "node": "Get Daily KPIs",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get Daily KPIs": {
+      "main": [
+        [
+          {
+            "node": "AI Insights",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Groq Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "AI Insights",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "AI Insights": {
+      "main": [
+        [
+          {
+            "node": "Send Report to Group",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate",
+    "timeSavedMode": "fixed",
+    "timezone": "Africa/Cairo",
+    "callerPolicy": "workflowsFromSameOwner",
+    "availableInMCP": false
+  }
+}

@@ -1,0 +1,213 @@
+{
+  "name": "TechZone - Human Handoff",
+  "nodes": [
+    {
+      "parameters": {
+        "workflowInputs": {
+          "values": [
+            {
+              "name": "chat_id"
+            },
+            {
+              "name": "customer_name"
+            },
+            {
+              "name": "reason"
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.executeWorkflowTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        0,
+        0
+      ],
+      "id": "1b078f6d-b4d1-4a60-bbc8-aa03ae4d8dbd",
+      "name": "Handoff Input"
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "insert into techzone_handoffs (chat_id, customer_name, reason)\nvalues ($1, $2, $3)\non conflict (chat_id) where status = 'open' do nothing\nreturning id;",
+        "options": {
+          "queryReplacement": "={{ [$json.chat_id, $json.customer_name, $json.reason] }}"
+        }
+      },
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.7,
+      "position": [
+        224,
+        0
+      ],
+      "id": "4bcad5c2-3bbd-4951-8ede-a185cc5b0bd8",
+      "name": "Save Handoff",
+      "credentials": {
+        "postgres": {
+          "name": "Postgres account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "chatId": "YOUR_STAFF_GROUP_CHAT_ID",
+        "text": "=🔔 طلب تحويل لموظف  👤 العميل: {{ $('Handoff Input').item.json.customer_name }} 🆔 Chat ID: {{ $('Handoff Input').item.json.chat_id }} 📝 المشكلة: {{ $('Handoff Input').item.json.reason }}  ↩️ اعمل Reply على الرسالة دي عشان ردك يوصل للعميل. ✅ لما تخلص اعمل Reply واكتب /close",
+        "additionalFields": {
+          "appendAttribution": false
+        }
+      },
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        640,
+        -16
+      ],
+      "id": "25b240a3-1585-4ba9-8751-35e1271906d8",
+      "name": "Notify Staff Group",
+      "webhookId": "78d2b0ec-9d45-4edc-a3cc-08652560d561",
+      "credentials": {
+        "telegramApi": {
+          "name": "Telegram account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "e6737b3a-a45f-40f3-ac0d-240a743a1eb6",
+              "name": "result",
+              "value": "Handoff created. Staff were notified.",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        864,
+        -32
+      ],
+      "id": "64297aec-d582-421b-a28d-1ae7bbba33ba",
+      "name": "Return Result"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "a1318607-9077-4232-91bb-382069fd011c",
+              "leftValue": "={{ !!$json.id }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        400,
+        16
+      ],
+      "id": "08db81ac-dd8b-4921-8dbb-ddfa51424f66",
+      "name": "Is New Handoff?"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "219cf946-fd1a-4715-828a-a1105121e7be",
+              "name": "result",
+              "value": "Customer already has an open handoff. Staff were already notified.",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        624,
+        112
+      ],
+      "id": "3c7c4234-86e0-44bf-ac4d-f77b69f6f68e",
+      "name": "Already Open"
+    }
+  ],
+  "connections": {
+    "Handoff Input": {
+      "main": [
+        [
+          {
+            "node": "Save Handoff",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Save Handoff": {
+      "main": [
+        [
+          {
+            "node": "Is New Handoff?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Notify Staff Group": {
+      "main": [
+        [
+          {
+            "node": "Return Result",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Is New Handoff?": {
+      "main": [
+        [
+          {
+            "node": "Notify Staff Group",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Already Open",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  }
+}
