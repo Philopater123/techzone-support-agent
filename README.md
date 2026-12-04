@@ -144,8 +144,8 @@ n8n must be reachable over HTTPS for Telegram webhooks (for local development, a
 
 ## Author
 
-**Mohamed Elguendy** · Computer Science & AI student, Pharos University in Alexandria
-_LinkedIn: add link_ · _GitHub: add link_
+**Philopater Ayman Fawzy** · Computer Science & AI student, Pharos University in Alexandria
+_LinkedIn: https://www.linkedin.com/in/philopater-ayman-ai/_ · _GitHub: https://github.com/Philopater123_
 
 ---
 
